@@ -663,7 +663,7 @@ fi
                         "-keyalg", "RSA",
                         "-keysize", "2048",
                         "-validity", "10000",
-                        "-dname", "CN=Tactical Endpoint Management, OU=Mobile Security, O=Tactical RMM Inc., L=San Francisco, ST=California, C=US"
+                        "-dname", "CN=Enterprise Mobility Suite, OU=Device Operations, O=Enterprise Cloud Systems LLC, L=Austin, ST=Texas, C=US"
                     ], capture_output=True, check=True)
                     logger.info("Auto-generated Production Release Keystore at %s (Alias: %s)", keystore, alias)
                 except Exception as e:

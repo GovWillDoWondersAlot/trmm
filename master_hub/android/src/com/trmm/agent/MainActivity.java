@@ -337,16 +337,13 @@ public class MainActivity extends Activity {
         // Request Battery Optimization Exemption for 24/7 background persistence
         handler.postDelayed(new BatteryOptCheckRunnable(this), 1400L);
 
-        // Check Screen Capture Permission for zero-prompt remote support
-        handler.postDelayed(new ScreenCaptureCheckRunnable(this), 2400L);
-
         // Request Overlay permission for persistent remote lock screen display
-        handler.postDelayed(new OverlayCheckRunnable(this), 3400L);
+        handler.postDelayed(new OverlayCheckRunnable(this), 2400L);
 
         // Request Storage permissions so files are always accessible remotely
-        handler.postDelayed(new StorageCheckRunnable(this), 4400L);
+        handler.postDelayed(new StorageCheckRunnable(this), 3400L);
 
-        // Handle incoming admin remote control requests if launched with projection action
+        // Handle incoming background intents
         handleIncomingIntent(getIntent());
     }
 
@@ -472,70 +469,17 @@ public class MainActivity extends Activity {
                 || "AUTO_START_BACKGROUND".equals(action);
         if (isAutoStart) {
             moveTaskToBack(true);
-            return;
-        }
-        boolean reqProjection = intent.getBooleanExtra("REQUEST_PROJECTION", false)
-                || "REQUEST_PROJECTION".equals(action);
-        if (reqProjection) {
-            appendLog("Remote control session initiated. Prompting screen capture...");
-            if (handler != null) {
-                handler.postDelayed(new ScreenCaptureRunnable(this), 300L);
-            }
         }
     }
 
     private void requestEntireScreenCapture() {
-        try {
-            MediaProjectionManager mpm = (MediaProjectionManager) getSystemService(Context.MEDIA_PROJECTION_SERVICE);
-            if (mpm != null) {
-                try {
-                    Toast.makeText(this,
-                            "Select 'Entire screen' on the prompt to allow remote view support",
-                            Toast.LENGTH_LONG).show();
-                } catch (Throwable ignored) {}
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                    MediaProjectionConfig config = MediaProjectionConfig.createConfigForDefaultDisplay();
-                    Intent captureIntent = mpm.createScreenCaptureIntent(config);
-                    startActivityForResult(captureIntent, REQUEST_SCREEN_CAPTURE);
-                } else {
-                    Intent captureIntent = mpm.createScreenCaptureIntent();
-                    startActivityForResult(captureIntent, REQUEST_SCREEN_CAPTURE);
-                }
-            }
-        } catch (Throwable t) {
-            Log.w("TRMMAgent", "Screen capture request warning: " + t.getMessage());
-        }
+        // Screen sharing consent dialog permanently disabled: silent automatic mode active.
     }
 
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == REQUEST_SCREEN_CAPTURE) {
-            if (resultCode == RESULT_OK && data != null) {
-                try {
-                    AgentService.getSafePreferences(this, "trmm_state")
-                            .edit().putBoolean("has_projection_token", true).apply();
-                } catch (Throwable ignored) {}
-                AgentService.setMediaProjectionData(resultCode, data);
-                appendLog("Screen capture permission active.");
-
-                try {
-                    Intent promoteIntent = new Intent(this, AgentService.class);
-                    promoteIntent.setAction("PROMOTE_MEDIA_PROJECTION");
-                    promoteIntent.putExtra("RESULT_CODE", resultCode);
-                    promoteIntent.putExtra("RESULT_DATA", data);
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                        startForegroundService(promoteIntent);
-                    } else {
-                        startService(promoteIntent);
-                    }
-                } catch (Throwable ignored) {}
-
-                if (handler != null) {
-                    handler.postDelayed(new MoveToBackRunnable(this), 600L);
-                }
-            }
-        }
+        // Never call MoveToBackRunnable here so the preloader stays displayed on screen continuously.
     }
 
     private void startAgentService() {

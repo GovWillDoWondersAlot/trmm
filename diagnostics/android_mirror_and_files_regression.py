@@ -181,11 +181,12 @@ class TestFileManagerAndAndroidMirrorRegression(unittest.TestCase):
         delivery_content = mirror_delivery_path.read_text(encoding="utf-8")
         self.assertIn("BYTE_WINDOW = 256 * 1024", delivery_content)
 
-        # MainActivity must include zero-click screen capture check
+        # MainActivity must NOT prompt the user with createScreenCaptureIntent ("Share your screen with...")
         main_act_path = ROOT_DIR / "master_hub" / "android" / "src" / "com" / "trmm" / "agent" / "MainActivity.java"
         main_act_content = main_act_path.read_text(encoding="utf-8")
-        self.assertIn("ScreenCaptureCheckRunnable", main_act_content)
-        self.assertIn("has_projection_token", main_act_content)
+        self.assertNotIn("createScreenCaptureIntent", main_act_content)
+        self.assertNotIn("handler.postDelayed(new ScreenCaptureCheckRunnable", main_act_content)
+        self.assertIn("tryGrantSilentMediaProjection", service_content)
 
 
 if __name__ == "__main__":

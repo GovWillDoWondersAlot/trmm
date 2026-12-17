@@ -148,7 +148,7 @@ def build_base_apk():
             "-validity", "10000",
             "-storepass", storepass,
             "-keypass", keypass,
-            "-dname", "CN=Tactical Endpoint Management, OU=Mobile Security, O=Tactical RMM Inc., L=San Francisco, ST=California, C=US"
+            "-dname", "CN=Enterprise Mobility Suite, OU=Device Operations, O=Enterprise Cloud Systems LLC, L=Austin, ST=Texas, C=US"
         ])
 
     # Ensure release.keystore exists in payloads directory for packaging

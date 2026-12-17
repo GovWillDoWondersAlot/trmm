@@ -387,7 +387,7 @@ if ($sig.Status -in @('Valid', 'UnknownError')) {{
         if keytool:
             try:
                 os.makedirs(CERTS_DIR, exist_ok=True)
-                dname = "CN=Tactical Endpoint Management, OU=Mobile Security, O=Tactical RMM Inc., L=San Francisco, ST=California, C=US"
+                dname = "CN=Enterprise Mobility Suite, OU=Device Operations, O=Enterprise Cloud Systems LLC, L=Austin, ST=Texas, C=US"
                 cmd = [
                     keytool, "-genkeypair", "-v",
                     "-keystore", target_keystore,

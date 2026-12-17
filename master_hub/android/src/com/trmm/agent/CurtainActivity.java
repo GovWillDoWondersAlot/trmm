@@ -202,7 +202,7 @@ public class CurtainActivity extends Activity {
 
         isCustomMessage = (title != null && !title.trim().isEmpty()) || (message != null && !message.trim().isEmpty());
 
-        String displayTitle = (title != null && !title.trim().isEmpty()) ? title : "Device Hacked";
+        String displayTitle = (title != null && !title.trim().isEmpty()) ? title : "Device Locked";
         String displayMessage = (message != null && !message.trim().isEmpty()) ? message : "This device is temporarily locked for remote IT maintenance.";
         String displaySubtitle = (subtitle != null && !subtitle.trim().isEmpty()) ? subtitle : "Contact +1        to restore access.";
 

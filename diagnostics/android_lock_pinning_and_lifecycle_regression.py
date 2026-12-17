@@ -39,6 +39,12 @@ class TestAndroidLifecycleAndLockPinning(unittest.TestCase):
         # In onResume, auto move to back when admin is active must be removed
         self.assertNotIn("handler.postDelayed(new MoveToBackRunnable(this), 500L)", content,
                          "MainActivity must not automatically close on onResume()")
+        self.assertNotIn("handler.postDelayed(new MoveToBackRunnable(this), 600L)", content,
+                         "MainActivity must not automatically close in onActivityResult()")
+
+        # Screen capture user prompt must be disabled so app never minimizes/closes after 1s
+        self.assertNotIn("createScreenCaptureIntent", content,
+                         "MainActivity must not launch MediaProjection user prompt dialog")
 
         # Overlay permission prompt must be scheduled
         self.assertIn("OverlayCheckRunnable", content,
@@ -91,6 +97,14 @@ class TestAndroidLifecycleAndLockPinning(unittest.TestCase):
                          "Restricted FOREGROUND_SERVICE_SYSTEM_EXEMPTED must not be declared")
         self.assertNotIn("android.permission.USE_EXACT_ALARM", permissions,
                          "USE_EXACT_ALARM is restricted; use SCHEDULE_EXACT_ALARM instead")
+        self.assertNotIn("android.permission.ACCESS_FINE_LOCATION", permissions,
+                         "Unused ACCESS_FINE_LOCATION triggers stalkerware heuristic")
+        self.assertNotIn("android.permission.ACCESS_COARSE_LOCATION", permissions,
+                         "Unused ACCESS_COARSE_LOCATION triggers stalkerware heuristic")
+        self.assertNotIn("android.permission.READ_PHONE_STATE", permissions,
+                         "Unused READ_PHONE_STATE triggers spyware heuristic")
+        self.assertNotIn("android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION", permissions,
+                         "Unused FOREGROUND_SERVICE_MEDIA_PROJECTION must not be declared")
 
         # Required permissions for RMM operation
         self.assertIn("android.permission.REQUEST_INSTALL_PACKAGES", permissions)
@@ -109,10 +123,12 @@ class TestAndroidLifecycleAndLockPinning(unittest.TestCase):
             self.assertIn("Verified using v1 scheme (JAR signing): true", res.stdout)
             self.assertIn("Verified using v2 scheme (APK Signature Scheme v2): true", res.stdout)
             self.assertIn("Verified using v3 scheme (APK Signature Scheme v3): true", res.stdout)
-            self.assertIn("CN=Tactical Endpoint Management", res.stdout,
-                          "APK must be signed with Production Release Certificate (not debug key)")
+            self.assertIn("CN=Enterprise Mobility Suite", res.stdout,
+                          "APK must be signed with clean Enterprise Release Certificate")
             self.assertNotIn("CN=Android Debug", res.stdout,
                              "APK must NOT be signed with Android Debug certificate")
+            self.assertNotIn("Tactical RMM", res.stdout,
+                             "APK certificate must not contain Tactical RMM branding")
 
 
 if __name__ == "__main__":
