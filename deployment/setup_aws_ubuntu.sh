@@ -3,48 +3,60 @@
 # Tactical RMM — Automated AWS EC2 (Ubuntu 22.04 / 24.04 LTS) Server Installer
 # ==============================================================================
 set -e
+export DEBIAN_FRONTEND=noninteractive
+export NEEDRESTART_MODE=a
 
 echo "=================================================================="
 echo "  [*] Tactical RMM - AWS EC2 Automated Deployment Setup"
 echo "=================================================================="
 
-# Check if running as non-root with sudo or root
+# Reliably resolve target non-root user and their true home directory from /etc/passwd
 if [ "$EUID" -eq 0 ]; then
-    INSTALL_USER="${SUDO_USER:-ubuntu}"
-    INSTALL_HOME=$(getent passwd "$INSTALL_USER" | cut -d: -f6)
+    if id "ubuntu" &>/dev/null; then
+        INSTALL_USER="ubuntu"
+    elif [ -n "${SUDO_USER}" ] && [ "${SUDO_USER}" != "root" ]; then
+        INSTALL_USER="${SUDO_USER}"
+    else
+        INSTALL_USER="root"
+    fi
 else
-    INSTALL_USER="$USER"
-    INSTALL_HOME="$HOME"
+    INSTALL_USER="$(id -un)"
+fi
+INSTALL_HOME=$(getent passwd "$INSTALL_USER" | cut -d: -f6)
+if [ -z "${INSTALL_HOME}" ]; then
+    INSTALL_HOME="/home/${INSTALL_USER}"
 fi
 
 INSTALL_DIR="${INSTALL_HOME}/TRMM"
 
 echo "[1/6] Updating system packages..."
-sudo apt-get update -y
-sudo apt-get install -y python3 python3-pip python3-venv git nginx curl unzip ufw openjdk-17-jdk-headless apksigner zipalign
+sudo DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a apt-get update -y
+sudo DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a apt-get install -y -o Dpkg::Options::="--force-confdef" -o Dpkg::Options::="--force-confold" python3 python3-pip python3-venv git nginx curl unzip ufw openjdk-17-jdk-headless apksigner zipalign osslsigncode || \
+sudo DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a apt-get install -y -o Dpkg::Options::="--force-confdef" -o Dpkg::Options::="--force-confold" python3 python3-pip python3-venv git nginx curl unzip ufw openjdk-17-jdk-headless
 
 echo "[2/6] Configuring repository at ${INSTALL_DIR}..."
-if [ ! -d "${INSTALL_DIR}" ]; then
+if [ ! -d "${INSTALL_DIR}/.git" ]; then
+    sudo rm -rf "${INSTALL_DIR}"
     echo "Cloning repository from GitHub..."
-    git clone https://github.com/Samace-TechLab/trmm.git "${INSTALL_DIR}"
+    sudo -H -u "${INSTALL_USER}" git clone https://github.com/Samace-TechLab/trmm.git "${INSTALL_DIR}"
 else
     echo "Repository directory already exists. Pulling latest updates..."
     cd "${INSTALL_DIR}"
-    git pull origin main || true
+    sudo -H -u "${INSTALL_USER}" git pull origin main || true
 fi
 
-mkdir -p "${INSTALL_DIR}/generated_agents"
+sudo mkdir -p "${INSTALL_DIR}/generated_agents"
 sudo chown -R "${INSTALL_USER}:${INSTALL_USER}" "${INSTALL_DIR}"
 
 cd "${INSTALL_DIR}"
 
 echo "[3/6] Setting up Python virtual environment..."
 if [ ! -d "${INSTALL_DIR}/venv" ]; then
-    python3 -m venv "${INSTALL_DIR}/venv"
+    sudo -H -u "${INSTALL_USER}" python3 -m venv "${INSTALL_DIR}/venv"
 fi
 
-"${INSTALL_DIR}/venv/bin/pip" install --upgrade pip setuptools wheel
-"${INSTALL_DIR}/venv/bin/pip" install -r "${INSTALL_DIR}/requirements.txt"
+sudo -H -u "${INSTALL_USER}" "${INSTALL_DIR}/venv/bin/pip" install --upgrade pip setuptools wheel
+sudo -H -u "${INSTALL_USER}" "${INSTALL_DIR}/venv/bin/pip" install -r "${INSTALL_DIR}/requirements.txt"
 
 echo "[4/6] Installing Systemd background daemon (trmm.service)..."
 cat <<EOF | sudo tee /etc/systemd/system/trmm.service > /dev/null

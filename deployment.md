@@ -22,6 +22,11 @@ Click Add security group rule (optional for direct testing):
 Type: Custom TCP, Port: 8000, Source: 0.0.0.0/0.
 Storage:
 Set size to 20 GiB or 30 GiB (gp3).
+
+
+
+
+
 Step 2: One-Click Automated Deployment
 
 Do not Click on Lunch Instannce Yet
@@ -30,15 +35,15 @@ DEPLOYMENT OF CODE FROM GIT TO UBUNTU SERVER
 
 Option A: Zero-Touch via "User Data" (Recommended)
 
-Before clicking Launch Instance, expand Advanced details at the bottom of the launch page, scroll to User data, and paste this:
+Before clicking Launch Instance, expand Advanced details at the bottom of the launch page, scroll to User data, and paste this (make sure `#!/bin/bash` is on the very first line):
 
-bash
 #!/bin/bash
 export DEBIAN_FRONTEND=noninteractive
+export NEEDRESTART_MODE=a
 apt-get update -y
 apt-get install -y git curl
 curl -sSL https://raw.githubusercontent.com/Samace-TechLab/trmm/main/deployment/setup_aws_ubuntu.sh -o /tmp/setup.sh
 chmod +x /tmp/setup.sh
-sudo -u ubuntu /tmp/setup.sh
+bash /tmp/setup.sh > /var/log/trmm-install.log 2>&1
 
 Click Launch Instance. The server will self-provision and start the TRMM hub in ~2 minutes without needing manual SSH commands!
